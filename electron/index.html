@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com data: blob:; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com;">
+  <title>HTML Compiler Pro</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-primary: #0a0a0f;
+      --bg-secondary: #12121a;
+      --bg-tertiary: #1a1a24;
+      --bg-hover: #22222e;
+      --border-color: #2a2a3a;
+      --text-primary: #e4e4e7;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --accent-primary: #6366f1;
+      --accent-secondary: #8b5cf6;
+      --accent-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%);
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --glow: 0 0 20px rgba(99, 102, 241, 0.3);
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg-secondary);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3a3a4a;
+    }
+
+    /* Title Bar */
+    .title-bar {
+      -webkit-app-region: drag;
+      height: 40px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+    }
+
+    .title-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .app-logo {
+      width: 24px;
+      height: 24px;
+      background: var(--accent-gradient);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 12px;
+      color: white;
+    }
+
+    .app-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .file-name {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-left: 8px;
+    }
+
+    .file-name.unsaved::after {
+      content: '●';
+      color: var(--warning);
+      margin-left: 4px;
+    }
+
+    .window-controls {
+      -webkit-app-region: no-drag;
+      display: flex;
+      gap: 8px;
+    }
+
+    .window-btn {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .window-btn:hover {
+      opacity: 0.8;
+    }
+
+    .window-btn.close { background: #ff5f56; }
+    .window-btn.minimize { background: #ffbd2e; }
+    .window-btn.maximize { background: #27c93f; }
+
+    /* Toolbar */
+    .toolbar {
+      height: 48px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .toolbar-btn {
+      -webkit-app-region: no-drag;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+
+    .toolbar-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .toolbar-btn.active {
+      background: var(--accent-primary);
+      color: white;
+    }
+
+    .toolbar-btn i {
+      font-size: 14px;
+    }
+
+    .toolbar-divider {
+      width: 1px;
+      height: 24px;
+      background: var(--border-color);
+      margin: 0 8px;
+    }
+
+    .run-btn {
+      background: var(--accent-gradient);
+      color: white;
+      font-weight: 500;
+      padding: 8px 16px;
+      box-shadow: var(--glow);
+    }
+
+    .run-btn:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+
+    /* Main Content */
+    .main-content {
+      display: flex;
+      height: calc(100vh - 88px);
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 48px;
+      background: var(--bg-secondary);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 0;
+      gap: 4px;
+    }
+
+    .sidebar-btn {
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .sidebar-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .sidebar-btn.active {
+      background: var(--bg-tertiary);
+      color: var(--accent-primary);
+    }
+
+    .sidebar-btn.active::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 20px;
+      background: var(--accent-primary);
+      border-radius: 0 3px 3px 0;
+    }
+
+    /* Editor Panel */
+    .editor-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .panel-header {
+      height: 36px;
+      background: var(--bg-tertiary);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      gap: 16px;
+    }
+
+    .panel-tab {
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 8px 0;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .panel-tab:hover {
+      color: var(--text-secondary);
+    }
+
+    .panel-tab.active {
+      color: var(--text-primary);
+      border-bottom-color: var(--accent-primary);
+    }
+
+    .panel-tab i {
+      font-size: 12px;
+    }
+
+    .editor-container {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .code-editor {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-primary);
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 16px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text-primary);
+      tab-size: 2;
+    }
+
+    .line-numbers {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 48px;
+      height: 100%;
+      background: var(--bg-secondary);
+      border-right: 1px solid var(--border-color);
+      padding: 16px 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text-muted);
+      text-align: right;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .code-editor-wrapper {
+      display: flex;
+      height: 100%;
+    }
+
+    .code-editor-wrapper .code-editor {
+      padding-left: 64px;
+    }
+
+    /* Resizer */
+    .resizer {
+      width: 4px;
+      background: var(--border-color);
+      cursor: col-resize;
+      transition: background 0.2s;
+    }
+
+    .resizer:hover {
+      background: var(--accent-primary);
+    }
+
+    /* Preview Panel */
+    .preview-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: var(--bg-primary);
+    }
+
+    .preview-header {
+      height: 36px;
+      background: var(--bg-tertiary);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+    }
+
+    .preview-title {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .preview-title i {
+      color: var(--success);
+    }
+
+    .preview-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .preview-action-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: all 0.2s;
+    }
+
+    .preview-action-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .preview-container {
+      flex: 1;
+      background: white;
+      position: relative;
+    }
+
+    .preview-frame {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    /* Status Bar */
+    .status-bar {
+      height: 24px;
+      background: var(--bg-secondary);
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .status-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    /* Templates Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      width: 90%;
+      max-width: 600px;
+      max-height: 80vh;
+      overflow: hidden;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 18px;
+      padding: 4px;
+      border-radius: 4px;
+      transition: all 0.2s;
+    }
+
+    .modal-close:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .modal-body {
+      padding: 24px;
+      overflow-y: auto;
+      max-height: calc(80vh - 70px);
+    }
+
+    .template-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .template-card {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .template-card:hover {
+      border-color: var(--accent-primary);
+      transform: translateY(-2px);
+    }
+
+    .template-icon {
+      width: 40px;
+      height: 40px;
+      background: var(--accent-gradient);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      font-size: 18px;
+      color: white;
+    }
+
+    .template-name {
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .template-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Toast Notifications */
+    .toast-container {
+      position: fixed;
+      bottom: 40px;
+      right: 20px;
+      z-index: 1001;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    .toast.success i { color: var(--success); }
+    .toast.error i { color: var(--error); }
+    .toast.warning i { color: var(--warning); }
+
+    /* Console Panel */
+    .console-panel {
+      display: none;
+      height: 200px;
+      background: var(--bg-secondary);
+      border-top: 1px solid var(--border-color);
+    }
+
+    .console-panel.active {
+      display: block;
+    }
+
+    .console-header {
+      height: 32px;
+      background: var(--bg-tertiary);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+    }
+
+    .console-title {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .console-output {
+      height: calc(100% - 32px);
+      overflow-y: auto;
+      padding: 12px 16px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+    }
+
+    .console-line {
+      padding: 4px 0;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .console-line.log { color: var(--text-primary); }
+    .console-line.warn { color: var(--warning); }
+    .console-line.error { color: var(--error); }
+
+    .console-line .timestamp {
+      color: var(--text-muted);
+      min-width: 80px;
+    }
+
+    /* Keyboard Shortcuts */
+    kbd {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Loading Spinner */
+    .loading-spinner {
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--border-color);
+      border-top-color: var(--accent-primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Device Frame Toggle */
+    .device-frame {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-primary);
+      border-radius: 6px;
+      padding: 2px;
+    }
+
+    .device-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: all 0.2s;
+    }
+
+    .device-btn.active {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+    }
+
+    .device-btn:hover:not(.active) {
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <!-- Title Bar -->
+  <div class="title-bar">
+    <div class="title-bar-left">
+      <div class="app-logo">H</div>
+      <span class="app-title">HTML Compiler Pro</span>
+      <span class="file-name" id="fileName">Untitled</span>
+    </div>
+    <div class="window-controls">
+      <button class="window-btn minimize" onclick="window.electronAPI.minimizeWindow()"></button>
+      <button class="window-btn maximize" onclick="window.electronAPI.maximizeWindow()"></button>
+      <button class="window-btn close" onclick="window.electronAPI.closeWindow()"></button>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="toolbar-group">
+      <button class="toolbar-btn" id="newBtn" title="New File (Ctrl+N)">
+        <i class="fas fa-file"></i>
+        <span>New</span>
+      </button>
+      <button class="toolbar-btn" id="openBtn" title="Open File (Ctrl+O)">
+        <i class="fas fa-folder-open"></i>
+        <span>Open</span>
+      </button>
+      <button class="toolbar-btn" id="saveBtn" title="Save File (Ctrl+S)">
+        <i class="fas fa-save"></i>
+        <span>Save</span>
+      </button>
+      <button class="toolbar-btn" id="saveAsBtn" title="Save As (Ctrl+Shift+S)">
+        <i class="fas fa-file-export"></i>
+        <span>Save As</span>
+      </button>
+      <div class="toolbar-divider"></div>
+      <button class="toolbar-btn" id="templatesBtn" title="Templates">
+        <i class="fas fa-layer-group"></i>
+        <span>Templates</span>
+      </button>
+      <button class="toolbar-btn" id="exportBtn" title="Export HTML">
+        <i class="fas fa-download"></i>
+        <span>Export</span>
+      </button>
+    </div>
+    <div class="toolbar-group">
+      <button class="toolbar-btn" id="formatBtn" title="Format Code (Ctrl+Shift+F)">
+        <i class="fas fa-align-left"></i>
+      </button>
+      <button class="toolbar-btn" id="consoleBtn" title="Toggle Console (Ctrl+`)">
+        <i class="fas fa-terminal"></i>
+      </button>
+      <div class="toolbar-divider"></div>
+      <button class="toolbar-btn run-btn" id="runBtn" title="Run (Ctrl+Enter)">
+        <i class="fas fa-play"></i>
+        <span>Run</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <button class="sidebar-btn active" data-panel="editor" title="Code Editor">
+        <i class="fas fa-code"></i>
+      </button>
+      <button class="sidebar-btn" data-panel="settings" title="Settings">
+        <i class="fas fa-cog"></i>
+      </button>
+      <button class="sidebar-btn" data-panel="help" title="Help & Shortcuts">
+        <i class="fas fa-keyboard"></i>
+      </button>
+    </div>
+
+    <!-- Editor Panel -->
+    <div class="editor-panel">
+      <div class="panel-header">
+        <div class="panel-tab active" data-tab="html">
+          <i class="fab fa-html5" style="color: #e34c26;"></i>
+          HTML
+        </div>
+        <div class="panel-tab" data-tab="css">
+          <i class="fab fa-css3-alt" style="color: #264de4;"></i>
+          CSS
+        </div>
+        <div class="panel-tab" data-tab="js">
+          <i class="fab fa-js" style="color: #f7df1e;"></i>
+          JavaScript
+        </div>
+      </div>
+      <div class="editor-container">
+        <div class="code-editor-wrapper">
+          <div class="line-numbers" id="lineNumbers">1</div>
+          <textarea class="code-editor" id="codeEditor" spellcheck="false" placeholder="Start typing your code here..."></textarea>
+        </div>
+      </div>
+      
+      <!-- Console Panel -->
+      <div class="console-panel" id="consolePanel">
+        <div class="console-header">
+          <span class="console-title">
+            <i class="fas fa-terminal"></i>
+            Console
+          </span>
+          <button class="preview-action-btn" id="clearConsoleBtn">
+            <i class="fas fa-trash"></i>
+            Clear
+          </button>
+        </div>
+        <div class="console-output" id="consoleOutput"></div>
+      </div>
+    </div>
+
+    <!-- Resizer -->
+    <div class="resizer" id="resizer"></div>
+
+    <!-- Preview Panel -->
+    <div class="preview-panel">
+      <div class="preview-header">
+        <span class="preview-title">
+          <i class="fas fa-circle"></i>
+          Live Preview
+        </span>
+        <div class="preview-actions">
+          <div class="device-frame">
+            <button class="device-btn active" data-device="desktop" title="Desktop">
+              <i class="fas fa-desktop"></i>
+            </button>
+            <button class="device-btn" data-device="tablet" title="Tablet">
+              <i class="fas fa-tablet-alt"></i>
+            </button>
+            <button class="device-btn" data-device="mobile" title="Mobile">
+              <i class="fas fa-mobile-alt"></i>
+            </button>
+          </div>
+          <button class="preview-action-btn" id="refreshBtn" title="Refresh Preview">
+            <i class="fas fa-sync-alt"></i>
+          </button>
+          <button class="preview-action-btn" id="popoutBtn" title="Open in New Window">
+            <i class="fas fa-external-link-alt"></i>
+          </button>
+        </div>
+      </div>
+      <div class="preview-container" id="previewContainer">
+        <iframe class="preview-frame" id="previewFrame" sandbox="allow-scripts allow-modals"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <div class="status-item">
+      <span class="status-dot"></span>
+      <span>Ready</span>
+    </div>
+    <div class="status-item">
+      <span id="cursorPosition">Ln 1, Col 1</span>
+      <span style="margin: 0 12px;">|</span>
+      <span id="charCount">0 characters</span>
+      <span style="margin: 0 12px;">|</span>
+      <span>UTF-8</span>
+      <span style="margin: 0 12px;">|</span>
+      <span>HTML + Tailwind CSS</span>
+    </div>
+  </div>
+
+  <!-- Templates Modal -->
+  <div class="modal-overlay" id="templatesModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">Choose a Template</span>
+        <button class="modal-close" id="closeTemplatesBtn">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="template-grid">
+          <div class="template-card" data-template="blank">
+            <div class="template-icon"><i class="fas fa-file"></i></div>
+            <div class="template-name">Blank Page</div>
+            <div class="template-desc">Start with a clean slate</div>
+          </div>
+          <div class="template-card" data-template="landing">
+            <div class="template-icon"><i class="fas fa-rocket"></i></div>
+            <div class="template-name">Landing Page</div>
+            <div class="template-desc">Modern hero section layout</div>
+          </div>
+          <div class="template-card" data-template="dashboard">
+            <div class="template-icon"><i class="fas fa-chart-bar"></i></div>
+            <div class="template-name">Dashboard</div>
+            <div class="template-desc">Admin dashboard starter</div>
+          </div>
+          <div class="template-card" data-template="card">
+            <div class="template-icon"><i class="fas fa-id-card"></i></div>
+            <div class="template-name">Card Component</div>
+            <div class="template-desc">Reusable card design</div>
+          </div>
+          <div class="template-card" data-template="form">
+            <div class="template-icon"><i class="fas fa-edit"></i></div>
+            <div class="template-name">Contact Form</div>
+            <div class="template-desc">Styled form elements</div>
+          </div>
+          <div class="template-card" data-template="navbar">
+            <div class="template-icon"><i class="fas fa-bars"></i></div>
+            <div class="template-name">Navigation Bar</div>
+            <div class="template-desc">Responsive navbar</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
